@@ -1,6 +1,7 @@
 'use client';
 
-import { ReactNode, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
+import { useMemo, useState } from 'react';
 import { Button } from '@/components/ui/button';
 import {
   DropdownMenu,
@@ -9,12 +10,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { cn } from '@/lib/utils';
+import { toast } from 'sonner';
 
 import {
   CheckCircleFillIcon,
   ChevronDownIcon,
   GlobeIcon,
   LockIcon,
+  ShareIcon,
 } from './icons';
 import { useChatVisibility } from '@/hooks/use-chat-visibility';
 
@@ -60,49 +63,53 @@ export function VisibilitySelector({
     [visibilityType],
   );
 
+  const handleShare = async () => {
+    const url = `${window.location.origin}/chat/${chatId}`;
+    try {
+      await navigator.clipboard.writeText(url);
+      toast.success('Chat link copied to clipboard!');
+    } catch (err) {
+      toast.error('Failed to copy chat link');
+    }
+  };
+
   return (
     <DropdownMenu open={open} onOpenChange={setOpen}>
-      <DropdownMenuTrigger
-        asChild
-        className={cn(
-          'w-fit data-[state=open]:bg-accent data-[state=open]:text-accent-foreground',
-          className,
-        )}
-      >
-        <Button
-          variant="outline"
-          className="hidden md:flex md:px-2 md:h-[34px]"
-        >
+      <DropdownMenuTrigger asChild>
+        <Button variant="ghost" size="sm" className={cn('gap-2', className)}>
           {selectedVisibility?.icon}
-          {selectedVisibility?.label}
-          <ChevronDownIcon />
+          <span>{selectedVisibility?.label}</span>
+          <ChevronDownIcon size={16} />
         </Button>
       </DropdownMenuTrigger>
-
-      <DropdownMenuContent align="start" className="min-w-[300px]">
+      <DropdownMenuContent align="end">
         {visibilities.map((visibility) => (
           <DropdownMenuItem
             key={visibility.id}
-            onSelect={() => {
-              setVisibilityType(visibility.id);
-              setOpen(false);
-            }}
-            className="gap-4 group/item flex flex-row justify-between items-center"
-            data-active={visibility.id === visibilityType}
+            className="flex items-center gap-2"
+            onClick={() => setVisibilityType(visibility.id)}
           >
-            <div className="flex flex-col gap-1 items-start">
-              {visibility.label}
-              {visibility.description && (
-                <div className="text-xs text-muted-foreground">
-                  {visibility.description}
-                </div>
-              )}
+            {visibility.icon}
+            <div className="flex flex-col">
+              <span>{visibility.label}</span>
+              <span className="text-xs text-muted-foreground">
+                {visibility.description}
+              </span>
             </div>
-            <div className="text-foreground dark:text-foreground opacity-0 group-data-[active=true]/item:opacity-100">
-              <CheckCircleFillIcon />
-            </div>
+            {visibilityType === visibility.id && (
+              <CheckCircleFillIcon size={16} />
+            )}
           </DropdownMenuItem>
         ))}
+        {visibilityType === 'public' && (
+          <DropdownMenuItem
+            className="flex items-center gap-2"
+            onClick={handleShare}
+          >
+            <ShareIcon size={16} />
+            <span>Copy chat link</span>
+          </DropdownMenuItem>
+        )}
       </DropdownMenuContent>
     </DropdownMenu>
   );
