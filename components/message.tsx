@@ -1,10 +1,11 @@
 'use client';
 
 import type { UIMessage } from 'ai';
+import type { Vote } from '@/lib/db/schema';
+import type { UseChatHelpers } from '@ai-sdk/react';
 import cx from 'classnames';
 import { AnimatePresence, motion } from 'framer-motion';
 import { memo, useState } from 'react';
-import type { Vote } from '@/lib/db/schema';
 import { DocumentToolCall, DocumentToolResult } from './document';
 import { PencilEditIcon, SparklesIcon } from './icons';
 import { Markdown } from './markdown';
@@ -18,7 +19,6 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { MessageEditor } from './message-editor';
 import { DocumentPreview } from './document-preview';
 import { MessageReasoning } from './message-reasoning';
-import { UseChatHelpers } from '@ai-sdk/react';
 
 const PurePreviewMessage = ({
   chatId,
@@ -96,6 +96,44 @@ const PurePreviewMessage = ({
 
               if (type === 'text') {
                 if (mode === 'view') {
+                  if (message.role === 'assistant') {
+                    const segments = [];
+                    const regex = /"([^"]+)"|([^\"]+)/g;
+                    let match: RegExpExecArray | null = regex.exec(part.text);
+                    while (match !== null) {
+                      if (match[1]) {
+                        segments.push({ type: 'markdown', text: match[1] });
+                      } else if (match[2]) {
+                        segments.push({ type: 'text', text: match[2] });
+                      }
+                      match = regex.exec(part.text);
+                    }
+                    return (
+                      <div
+                        key={key}
+                        className="flex flex-row gap-2 items-start"
+                      >
+                        <div
+                          data-testid="message-content"
+                          className={cn('flex flex-col gap-4')}
+                        >
+                          {segments.map((seg, i) =>
+                            seg.type === 'markdown' ? (
+                              <Markdown
+                                key={`markdown-${i}-${seg.text.slice(0, 8)}`}
+                              >
+                                {seg.text}
+                              </Markdown>
+                            ) : (
+                              <span key={`text-${i}-${seg.text.slice(0, 8)}`}>
+                                {seg.text}
+                              </span>
+                            ),
+                          )}
+                        </div>
+                      </div>
+                    );
+                  }
                   return (
                     <div key={key} className="flex flex-row gap-2 items-start">
                       {message.role === 'user' && !isReadonly && (
@@ -115,7 +153,6 @@ const PurePreviewMessage = ({
                           <TooltipContent>Edit message</TooltipContent>
                         </Tooltip>
                       )}
-
                       <div
                         data-testid="message-content"
                         className={cn('flex flex-col gap-4', {
@@ -205,12 +242,17 @@ const PurePreviewMessage = ({
                           result={result}
                           isReadonly={isReadonly}
                         />
-                      ) : toolName === 'queryRag' && result && typeof result === 'object' && result.text ? (
+                      ) : toolName === 'queryRag' &&
+                        result &&
+                        typeof result === 'object' &&
+                        result.text ? (
                         <div className="bg-muted p-4 rounded-xl">
                           <Markdown>{result.text}</Markdown>
                         </div>
                       ) : (
-                        <pre className="whitespace-pre-wrap break-words overflow-x-auto max-w-full">{JSON.stringify(result, null, 2)}</pre>
+                        <pre className="whitespace-pre-wrap break-words overflow-x-auto max-w-full">
+                          <Markdown>{result}</Markdown>
+                        </pre>
                       )}
                     </div>
                   );
