@@ -97,8 +97,9 @@ export function SidebarUserNav({ user }: { user: User }) {
                   if (isGuest) {
                     router.push('/login');
                   } else {
+                    document.cookie = 'sidebar:state=false; path=/; max-age=0';
                     signOut({
-                      redirectTo: '/',
+                      redirectTo: window.location.origin,
                     });
                   }
                 }}
