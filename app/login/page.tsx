@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -49,6 +49,7 @@ export default function Page() {
       setIsSuccessful(false);
     } else if (state.status === 'success') {
       setIsSuccessful(true);
+      document.cookie = 'sidebar:state=true; path=/; max-age=604800';
       updateSession().then(() => {
         router.push('/');
       });
@@ -100,4 +101,4 @@ export default function Page() {
       </div>
     </div>
   );
-} 
+}
