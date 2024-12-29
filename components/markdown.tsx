@@ -11,32 +11,48 @@ const components: Partial<Components> = {
   p: ({ node, children, ...props }) => {
     // Check if the paragraph contains a code block
     const hasCodeBlock = Children.toArray(children).some(
-      (child) => isValidElement(child) && child.type === CodeBlock
+      (child) => isValidElement(child) && child.type === CodeBlock,
     );
 
     if (hasCodeBlock) {
-      return <div className="break-words whitespace-pre-line" {...props}>{children}</div>;
+      return (
+        <div className="break-words whitespace-pre-line" {...props}>
+          {children}
+        </div>
+      );
     }
 
-    return <p className="break-words whitespace-pre-line" {...props}>{children}</p>;
+    return (
+      <p className="break-words whitespace-pre-line" {...props}>
+        {children}
+      </p>
+    );
   },
   ol: ({ node, children, ...props }) => {
     return (
-      <ol className="list-decimal list-outside ml-4 break-words whitespace-pre-line" {...props}>
+      <ol className="list-decimal list-outside ml-4 space-y-2" {...props}>
         {children}
       </ol>
     );
   },
   li: ({ node, children, ...props }) => {
+    // Convert children to array and remove any extra whitespace
+    const content = Children.toArray(children).map((child) => {
+      if (typeof child === 'string') {
+        return child.trim();
+      }
+      return child;
+    });
+
     return (
-      <li className="m-0" {...props}>
-        {children}
+      <li className="m-0 break-words" {...props}>
+        {content}
       </li>
     );
   },
   ul: ({ node, children, ...props }) => {
     return (
-      <ul className="list-disc list-outside ml-4 break-words whitespace-pre-line" {...props}>
+      <ul className="list-disc list-outside ml-4 space-y-2" {...props}>
         {children}
       </ul>
     );
