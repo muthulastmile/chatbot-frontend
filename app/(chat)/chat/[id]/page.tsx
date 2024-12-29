@@ -8,7 +8,7 @@ import { DataStreamHandler } from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
 import type { DBMessage } from '@/lib/db/schema';
 import type { Attachment, UIMessage } from 'ai';
-import { SidebarStateHandler } from '@/components/sidebar-state-handler';
+// import { SidebarStateHandler } from '@/components/sidebar-state-handler';
 
 export default async function Page(props: { params: Promise<{ id: string }> }) {
   const params = await props.params;
@@ -58,7 +58,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
   if (!chatModelFromCookie) {
     return (
       <>
-        <SidebarStateHandler />
+        {/* <SidebarStateHandler /> */}
         <Chat
           id={chat.id}
           initialMessages={convertToUIMessages(messagesFromDb)}
@@ -74,7 +74,7 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 
   return (
     <>
-      <SidebarStateHandler />
+      {/* <SidebarStateHandler /> */}
       <Chat
         id={chat.id}
         initialMessages={convertToUIMessages(messagesFromDb)}
