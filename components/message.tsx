@@ -65,7 +65,7 @@ const PurePreviewMessage = ({
             </div>
           )}
 
-          <div className="flex flex-col gap-4 w-full">
+          <div className="flex flex-col gap-1 w-full">
             {message.experimental_attachments && (
               <div
                 data-testid={`message-attachments`}
@@ -125,9 +125,9 @@ const PurePreviewMessage = ({
                                 {seg.text}
                               </Markdown>
                             ) : (
-                              <span key={`text-${i}-${seg.text.slice(0, 8)}`}>
+                              <Markdown key={`text-${i}-${seg.text.slice(0, 8)}`}>
                                 {seg.text}
-                              </span>
+                              </Markdown>
                             ),
                           )}
                         </div>
@@ -250,7 +250,7 @@ const PurePreviewMessage = ({
                           <Markdown>{result.text}</Markdown>
                         </div>
                       ) : (
-                        <pre className="whitespace-pre-wrap break-words overflow-x-auto max-w-full">
+                        <pre className="whitespace-pre-wrap break-words max-w-full">
                           <Markdown>{result}</Markdown>
                         </pre>
                       )}

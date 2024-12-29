@@ -6,6 +6,7 @@ export function useScrollToBottom<T extends HTMLElement>(): [
 ] {
   const containerRef = useRef<T>(null);
   const endRef = useRef<T>(null);
+  const isAtBottomRef = useRef(true);
 
   useEffect(() => {
     const container = containerRef.current;
@@ -13,9 +14,19 @@ export function useScrollToBottom<T extends HTMLElement>(): [
 
     if (container && end) {
       const observer = new MutationObserver(() => {
-        end.scrollIntoView({ behavior: 'instant', block: 'end' });
+        if (isAtBottomRef.current) {
+          end.scrollIntoView({ behavior: 'instant', block: 'end' });
+        }
       });
 
+      const handleScroll = () => {
+        if (!container) return;
+        const { scrollTop, scrollHeight, clientHeight } = container;
+        // Consider "at bottom" if within 100px of the bottom
+        isAtBottomRef.current = scrollHeight - scrollTop - clientHeight < 100;
+      };
+
+      container.addEventListener('scroll', handleScroll);
       observer.observe(container, {
         childList: true,
         subtree: true,
@@ -23,7 +34,10 @@ export function useScrollToBottom<T extends HTMLElement>(): [
         characterData: true,
       });
 
-      return () => observer.disconnect();
+      return () => {
+        observer.disconnect();
+        container.removeEventListener('scroll', handleScroll);
+      };
     }
   }, []);
 
