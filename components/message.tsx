@@ -125,7 +125,9 @@ const PurePreviewMessage = ({
                                 {seg.text}
                               </Markdown>
                             ) : (
-                              <Markdown key={`text-${i}-${seg.text.slice(0, 8)}`}>
+                              <Markdown
+                                key={`text-${i}-${seg.text.slice(0, 8)}`}
+                              >
                                 {seg.text}
                               </Markdown>
                             ),
@@ -247,7 +249,9 @@ const PurePreviewMessage = ({
                         typeof result === 'object' &&
                         result.text ? (
                         <div className="bg-muted p-4 rounded-xl">
-                          <Markdown>{result.text}</Markdown>
+                          <div className="flex flex-col gap-4">
+                            <Markdown>{result.text}</Markdown>
+                          </div>
                         </div>
                       ) : (
                         <pre className="whitespace-pre-wrap break-words max-w-full">

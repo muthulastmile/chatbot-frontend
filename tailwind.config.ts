@@ -11,7 +11,6 @@ const config: Config = {
     extend: {
       fontFamily: {
         sans: ['var(--font-geist)'],
-        mono: ['var(--font-geist-mono)'],
       },
       screens: {
         'toast-mobile': '600px',
