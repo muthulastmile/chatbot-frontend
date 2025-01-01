@@ -27,6 +27,15 @@ export const passwordResetToken = pgTable('PasswordResetToken', {
   createdAt: timestamp('createdAt').notNull().defaultNow(),
 });
 
+export const passwordResetOtp = pgTable('PasswordResetOtp', {
+  id: uuid('id').primaryKey().notNull().defaultRandom(),
+  email: varchar('email', { length: 64 }).notNull(),
+  otp: varchar('otp', { length: 6 }).notNull(),
+  createdAt: timestamp('createdAt').notNull().defaultNow(),
+  expiresAt: timestamp('expiresAt').notNull(),
+  isUsed: boolean('isUsed').notNull().default(false),
+});
+
 export type User = InferSelectModel<typeof user>;
 export type PasswordResetToken = InferSelectModel<typeof passwordResetToken>;
 
