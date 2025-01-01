@@ -139,16 +139,13 @@ export function SidebarHistory({ user }: { user: User | undefined }) {
           }
         });
 
+        router.push('/');
         return 'Chat deleted successfully';
       },
       error: 'Failed to delete chat',
     });
 
     setShowDeleteDialog(false);
-
-    if (deleteId === id) {
-      router.push('/');
-    }
   };
 
   if (!user) {

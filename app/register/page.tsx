@@ -13,9 +13,9 @@ import { useSession } from 'next-auth/react';
 
 export default function Page() {
   const router = useRouter();
-
   const [email, setEmail] = useState('');
   const [isSuccessful, setIsSuccessful] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const [state, formAction] = useActionState<RegisterActionState, FormData>(
     register,
@@ -42,22 +42,28 @@ export default function Page() {
         description:
           'Only users with email addresses from cdlmanager.com, cdlconsultants.com, or cdl360.com can register.',
       });
-    } else if (state.status === 'success') {
+    } else if (state.status === 'success' && !isRedirecting) {
+      setIsRedirecting(true);
       toast({ type: 'success', description: 'Account created successfully!' });
-
       setIsSuccessful(true);
-      updateSession();
-      router.refresh();
-      setTimeout(() => {
-        window.location.reload();
-      }, 100);
+      updateSession().then(() => {
+        router.push('/');
+        setTimeout(() => {
+          window.location.reload();
+        }, 100);
+      });
     }
-  }, [state, router, updateSession]);
+  }, [state, router, updateSession, isRedirecting]);
 
   const handleSubmit = (formData: FormData) => {
     setEmail(formData.get('email') as string);
+    setIsSuccessful(false);
     formAction(formData);
   };
+
+  if (isRedirecting) {
+    return null;
+  }
 
   return (
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">
@@ -68,7 +74,11 @@ export default function Page() {
             Create an account with your email and password
           </p>
         </div>
-        <AuthForm action={handleSubmit} defaultEmail={email}>
+        <AuthForm
+          action={handleSubmit}
+          defaultEmail={email}
+          showForgotPassword={false}
+        >
           <SubmitButton isSuccessful={isSuccessful}>Sign Up</SubmitButton>
           <p className="text-center text-sm text-gray-600 mt-4 dark:text-zinc-400">
             {'Already have an account? '}
