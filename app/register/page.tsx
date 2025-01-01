@@ -1,4 +1,4 @@
-"use client";
+'use client';
 
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
@@ -10,7 +10,6 @@ import { SubmitButton } from '@/components/submit-button';
 import { register, type RegisterActionState } from '../(auth)/actions';
 import { toast } from '@/components/toast';
 import { useSession } from 'next-auth/react';
-
 
 export default function Page() {
   const router = useRouter();
@@ -40,7 +39,8 @@ export default function Page() {
     } else if (state.status === 'domain_not_allowed') {
       toast({
         type: 'error',
-        description: 'Only users with email addresses from cdlmanager.com, cdlconsultants.com, or cdl360.com can register.',
+        description:
+          'Only users with email addresses from cdlmanager.com, cdlconsultants.com, or cdl360.com can register.',
       });
     } else if (state.status === 'success') {
       toast({ type: 'success', description: 'Account created successfully!' });
@@ -48,6 +48,9 @@ export default function Page() {
       setIsSuccessful(true);
       updateSession();
       router.refresh();
+      setTimeout(() => {
+        window.location.reload();
+      }, 100);
     }
   }, [state, router, updateSession]);
 
@@ -81,4 +84,4 @@ export default function Page() {
       </div>
     </div>
   );
-} 
+}

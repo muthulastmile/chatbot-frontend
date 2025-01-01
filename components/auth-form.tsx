@@ -1,5 +1,7 @@
+'use client';
 import Form from 'next/form';
 import { useState } from 'react';
+import Link from 'next/link';
 
 import { Input } from './ui/input';
 import { Label } from './ui/label';
@@ -10,12 +12,14 @@ export function AuthForm({
   action,
   children,
   defaultEmail = '',
+  showForgotPassword = true,
 }: {
   action: NonNullable<
     string | ((formData: FormData) => void | Promise<void>) | undefined
   >;
   children: React.ReactNode;
   defaultEmail?: string;
+  showForgotPassword?: boolean;
 }) {
   const [showPassword, setShowPassword] = useState(false);
 
@@ -43,12 +47,22 @@ export function AuthForm({
       </div>
 
       <div className="flex flex-col gap-2">
-        <Label
-          htmlFor="password"
-          className="text-zinc-600 font-normal dark:text-zinc-400"
-        >
-          Password
-        </Label>
+        <div className="flex items-center justify-between">
+          <Label
+            htmlFor="password"
+            className="text-zinc-600 font-normal dark:text-zinc-400"
+          >
+            Password
+          </Label>
+          {showForgotPassword && (
+            <Link
+              href="/forgot-password"
+              className="text-sm text-primary hover:underline"
+            >
+              Forgot password?
+            </Link>
+          )}
+        </div>
 
         <div className="relative">
           <Input

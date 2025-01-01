@@ -14,10 +14,11 @@ import { useSession } from 'next-auth/react';
 
 export default function Page() {
   const router = useRouter();
-  const { data: session, status } = useSession();
+  const { data: session, status, update: updateSession } = useSession();
 
   const [email, setEmail] = useState('');
   const [isSuccessful, setIsSuccessful] = useState(false);
+  const [isRedirecting, setIsRedirecting] = useState(false);
 
   const [state, formAction] = useActionState<LoginActionState, FormData>(
     login,
@@ -26,13 +27,15 @@ export default function Page() {
     },
   );
 
-  const { update: updateSession } = useSession();
-
   useEffect(() => {
-    if (status === 'authenticated') {
+    if (status === 'authenticated' && !isRedirecting) {
+      setIsRedirecting(true);
       router.push('/');
+      setTimeout(() => {
+        window.location.reload();
+      }, 100);
     }
-  }, [status, router]);
+  }, [status, router, isRedirecting]);
 
   useEffect(() => {
     if (state.status === 'failed') {
@@ -50,11 +53,16 @@ export default function Page() {
     } else if (state.status === 'success') {
       setIsSuccessful(true);
       document.cookie = 'sidebar:state=true; path=/; max-age=604800';
-      updateSession().then(() => {
-        router.push('/');
+      updateSession().catch((error) => {
+        console.error('Failed to update session:', error);
+        toast({
+          type: 'error',
+          description: 'Failed to complete login. Please try again.',
+        });
+        setIsSuccessful(false);
       });
     }
-  }, [state.status, router, updateSession]);
+  }, [state.status, updateSession]);
 
   const handleSubmit = (formData: FormData) => {
     setEmail(formData.get('email') as string);
@@ -62,7 +70,7 @@ export default function Page() {
     formAction(formData);
   };
 
-  if (status === 'loading') {
+  if (status === 'loading' && !isRedirecting) {
     return (
       <div className="flex h-dvh w-screen items-center justify-center bg-background">
         <div className="animate-spin">
@@ -72,7 +80,7 @@ export default function Page() {
     );
   }
 
-  if (status === 'authenticated') {
+  if (status === 'authenticated' || isRedirecting) {
     return null;
   }
 

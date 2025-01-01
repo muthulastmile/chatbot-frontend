@@ -59,6 +59,9 @@ dependencies:
   '@radix-ui/react-visually-hidden':
     specifier: ^1.1.0
     version: 1.2.3(@types/react-dom@18.3.7)(@types/react@18.3.21)(react-dom@19.1.0)(react@19.1.0)
+  '@types/nodemailer':
+    specifier: ^6.4.17
+    version: 6.4.17
   '@vercel/analytics':
     specifier: ^1.5.0
     version: 1.5.0(next@15.2.1)(react@19.1.0)
@@ -121,10 +124,13 @@ dependencies:
     version: 15.2.1(@playwright/test@1.52.0)(react-dom@19.1.0)(react@19.1.0)
   next-auth:
     specifier: 5.0.0-beta.25
-    version: 5.0.0-beta.25(next@15.2.1)(react@19.1.0)
+    version: 5.0.0-beta.25(next@15.2.1)(nodemailer@7.0.3)(react@19.1.0)
   next-themes:
     specifier: ^0.3.0
     version: 0.3.0(react-dom@19.1.0)(react@19.1.0)
+  nodemailer:
+    specifier: ^7.0.3
+    version: 7.0.3
   orderedmap:
     specifier: ^2.1.1
     version: 2.1.1
@@ -395,7 +401,7 @@ packages:
     resolution: {integrity: sha512-UrcABB+4bUrFABwbluTIBErXwvbsU/V7TZWfmbgJfbkwiBuziS9gxdODUyuiecfdGQ85jglMW6juS3+z5TsKLw==}
     engines: {node: '>=10'}
 
-  /@auth/core@0.37.2:
+  /@auth/core@0.37.2(nodemailer@7.0.3):
     resolution: {integrity: sha512-kUvzyvkcd6h1vpeMAojK2y7+PAV5H+0Cc9+ZlKYDFhDY31AlvsB+GW5vNO4qE3Y07KeQgvNO9U0QUx/fN62kBw==}
     peerDependencies:
       '@simplewebauthn/browser': ^9.0.1
@@ -413,6 +419,7 @@ packages:
       '@types/cookie': 0.6.0
       cookie: 0.7.1
       jose: 5.10.0
+      nodemailer: 7.0.3
       oauth4webapi: 3.5.1
       preact: 10.11.3
       preact-render-to-string: 5.2.3(preact@10.11.3)
@@ -2538,6 +2545,12 @@ packages:
     resolution: {integrity: sha512-3vMNr4TzNQyjHcRZadojpRaD9Ofr6LsonZAoQ+HMUa/9ORTPoxVIw0e0mpqWpdjj8xybyCM+oKOUH2vwFu/oEw==}
     dependencies:
       undici-types: 6.21.0
+
+  /@types/nodemailer@6.4.17:
+    resolution: {integrity: sha512-I9CCaIp6DTldEg7vyUTZi8+9Vo0hi1/T8gv3C89yk1rSAAzoKQ8H8ki/jBYJSFoH/BisgLP8tkZMlQ91CIquww==}
+    dependencies:
+      '@types/node': 22.15.19
+    dev: false
 
   /@types/papaparse@5.3.16:
     resolution: {integrity: sha512-T3VuKMC2H0lgsjI9buTB3uuKj3EMD2eap1MOuEQuBQ44EnDx/IkGhU6EwiTf9zG3za4SKlmwKAImdDKdNnCsXg==}
@@ -5480,7 +5493,7 @@ packages:
     resolution: {integrity: sha512-OWND8ei3VtNC9h7V60qff3SVobHr996CTwgxubgyQYEpg290h9J0buyECNNJexkFm5sOajh5G116RYA1c8ZMSw==}
     dev: true
 
-  /next-auth@5.0.0-beta.25(next@15.2.1)(react@19.1.0):
+  /next-auth@5.0.0-beta.25(next@15.2.1)(nodemailer@7.0.3)(react@19.1.0):
     resolution: {integrity: sha512-2dJJw1sHQl2qxCrRk+KTQbeH+izFbGFPuJj5eGgBZFYyiYYtvlrBeUw1E/OJJxTRjuxbSYGnCTkUIRsIIW0bog==}
     peerDependencies:
       '@simplewebauthn/browser': ^9.0.1
@@ -5496,8 +5509,9 @@ packages:
       nodemailer:
         optional: true
     dependencies:
-      '@auth/core': 0.37.2
+      '@auth/core': 0.37.2(nodemailer@7.0.3)
       next: 15.2.1(@playwright/test@1.52.0)(react-dom@19.1.0)(react@19.1.0)
+      nodemailer: 7.0.3
       react: 19.1.0
     dev: false
 
@@ -5560,6 +5574,11 @@ packages:
   /node-gyp-build@4.8.4:
     resolution: {integrity: sha512-LA4ZjwlnUblHVgq0oBF3Jl/6h/Nvs5fzBLwdEF4nuxnFdsfajde4WfxtJr3CaiH+F6ewcIB/q4jQ4UzPyid+CQ==}
     hasBin: true
+    dev: false
+
+  /nodemailer@7.0.3:
+    resolution: {integrity: sha512-Ajq6Sz1x7cIK3pN6KesGTah+1gnwMnx5gKl3piQlQQE/PwyJ4Mbc8is2psWYxK3RJTVeqsDaCv8ZzXLCDHMTZw==}
+    engines: {node: '>=6.0.0'}
     dev: false
 
   /normalize-path@3.0.0:

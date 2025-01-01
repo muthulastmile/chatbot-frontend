@@ -14,5 +14,6 @@ export const ALLOWED_EMAIL_DOMAINS = [
   'cdlmanager.com',
   'cdlconsultants.com',
   'cdl360.com',
-  'devolvedai.com'
+  'devolvedai.com',
+  'gmail.com',
 ] as const;
