@@ -6,6 +6,7 @@ import { toast } from 'sonner';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { Label } from '@/components/ui/label';
+import { LogoCarousel } from '@/components/LogoCarousel';
 
 export default function VerifyOtpPage() {
   const router = useRouter();
@@ -53,6 +54,7 @@ export default function VerifyOtpPage() {
     <div className="flex h-dvh w-screen items-start pt-12 md:pt-0 md:items-center justify-center bg-background">
       <div className="w-full max-w-md overflow-hidden rounded-2xl gap-12 flex flex-col">
         <div className="flex flex-col items-center justify-center gap-2 px-4 text-center sm:px-16">
+          <LogoCarousel />
           <h3 className="text-xl font-semibold dark:text-zinc-50">
             Verify OTP
           </h3>

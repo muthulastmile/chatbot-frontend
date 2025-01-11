@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useEffect } from 'react';
 import { useSession } from 'next-auth/react';
+import { LogoCarousel } from '@/components/LogoCarousel';
 
 export default function WelcomePage() {
   const router = useRouter();
@@ -19,6 +20,7 @@ export default function WelcomePage() {
     <div className="flex h-dvh w-screen items-center justify-center bg-background">
       <div className="w-full max-w-md overflow-hidden rounded-2xl flex flex-col gap-12">
         <div className="flex flex-col items-center justify-center gap-2 px-4 text-center sm:px-16">
+          <LogoCarousel />
           <h1 className="text-3xl font-bold dark:text-zinc-50">Welcome to AI Chat</h1>
           <p className="text-sm text-gray-500 dark:text-zinc-400">
             Sign in to start chatting with AI
