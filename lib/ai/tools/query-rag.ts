@@ -1,7 +1,7 @@
 import { z } from 'zod';
 import { tool } from 'ai';
 
-const RAG_ENDPOINT = process.env.RAG_ENDPOINT || 'https://abhvc8sofybgkw-4001.proxy.runpod.net/query2';
+const RAG_ENDPOINT = process.env.RAG_ENDPOINT || 'https://jbz134huy84cn1-8888.proxy.runpod.net/query2';
 
 export const queryRag = tool({
   description: 'Query the RAG database for relevant information',
