@@ -3,6 +3,7 @@ import { notFound, redirect } from 'next/navigation';
 
 import { auth } from '@/app/(auth)/auth';
 import { Chat } from '@/components/chat';
+import { SimpleChatMain } from '@/components/simple-chat-main';
 import { getChatById, getMessagesByChatId } from '@/lib/db/queries';
 import { DataStreamHandler } from '@/components/data-stream-handler';
 import { DEFAULT_CHAT_MODEL } from '@/lib/ai/models';
@@ -54,6 +55,24 @@ export default async function Page(props: { params: Promise<{ id: string }> }) {
 
   const cookieStore = await cookies();
   const chatModelFromCookie = cookieStore.get('chat-model');
+
+  // Use simple chat if the model is set to "simple-chat"
+  const useSimpleChat = chatModelFromCookie?.value === 'simple-chat';
+
+  if (useSimpleChat) {
+    return (
+      <>
+        <SimpleChatMain
+          id={chat.id}
+          initialMessages={convertToUIMessages(messagesFromDb)}
+          selectedChatModel="simple-chat"
+          selectedVisibilityType={chat.visibility}
+          isReadonly={session?.user?.id !== chat.userId}
+          session={session}
+        />
+      </>
+    );
+  }
 
   if (!chatModelFromCookie) {
     return (

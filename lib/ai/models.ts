@@ -17,4 +17,9 @@ export const chatModels: Array<ChatModel> = [
     name: 'Reasoning model',
     description: 'Uses advanced reasoning',
   },
+  {
+    id: 'simple-chat',
+    name: 'Simple Chat',
+    description: 'Simple chatbot using external API',
+  },
 ];

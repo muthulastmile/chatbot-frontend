@@ -54,13 +54,12 @@ export function ModelSelector({
         )}
       >
         <Button
-          disabled
           data-testid="model-selector"
           variant="outline"
           className="md:px-2 md:h-[34px]"
         >
           {selectedChatModel?.name}
-          {/* <ChevronDownIcon /> */}
+          <ChevronDownIcon />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent align="start" className="min-w-[300px]">
