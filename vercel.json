@@ -1,0 +1,10 @@
+{
+  "git": {
+    "deploymentEnabled": {
+      "main": false,
+      "prod": true
+    }
+  },
+  "buildCommand": "pnpm build",
+  "installCommand": "pnpm install"
+} 
