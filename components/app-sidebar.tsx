@@ -40,7 +40,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
                   Chatbot
                 </span>
               </Link>
-              <Link
+              {/* <Link
                 href="/simple-chat"
                 onClick={() => {
                   setOpenMobile(false);
@@ -50,7 +50,7 @@ export function AppSidebar({ user }: { user: User | undefined }) {
                 <span className="text-sm px-2 hover:bg-muted rounded-md cursor-pointer">
                   Simple Chat
                 </span>
-              </Link>
+              </Link> */}
             </div>
             <Tooltip>
               <TooltipTrigger asChild>

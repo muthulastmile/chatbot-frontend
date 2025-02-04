@@ -19,7 +19,7 @@ export const chatModels: Array<ChatModel> = [
   },
   {
     id: 'simple-chat',
-    name: 'Simple Chat',
-    description: 'Simple chatbot using external API',
+    name: 'Athena Nexus',
+    description: 'Primary model for all-purpose chat',
   },
 ];
