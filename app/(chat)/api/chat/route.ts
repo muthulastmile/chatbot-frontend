@@ -99,6 +99,141 @@ export async function POST(request: Request) {
       ],
     });
 
+    // Handle simple chat model with RAG endpoint
+    if (selectedChatModel === 'simple-chat') {
+      try {
+        const ENDPOINT_URL = 'https://jbz134huy84cn1-8888.proxy.runpod.net/query2';
+        
+        // Extract the user's message content
+        const userMessageContent = message.parts?.[0]?.text || message.content || '';
+        
+        // Call the RAG endpoint
+        const response = await fetch(ENDPOINT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ question: userMessageContent }),
+        });
+
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        const data = await response.json();
+        console.log('🔍 RAG API Response:', data);
+        
+        // Extract the answer from the response and wrap in markdown
+        const rawAnswer = typeof data === 'string' ? data : data.answer || data.response || JSON.stringify(data);
+        const answer = `**Answer:**\n\n${rawAnswer}`;
+        console.log('📝 Processed Answer:', answer);
+        
+        // Create assistant message
+        const assistantMessage = {
+          id: generateUUID(),
+          chatId: id,
+          role: 'assistant' as const,
+          parts: [{ type: 'text', text: answer }],
+          attachments: [],
+          createdAt: new Date(),
+        };
+
+        // Save the assistant message
+        await saveMessages({
+          messages: [assistantMessage],
+        });
+
+        // Use streamText to create a proper streaming response
+        return createDataStreamResponse({
+          execute: (dataStream) => {
+            const result = streamText({
+              model: myProvider.languageModel('chat-model'), // Use a default model for streaming
+              messages: [
+                {
+                  role: 'user',
+                  content: userMessageContent,
+                },
+                {
+                  role: 'assistant',
+                  content: answer, // Use the markdown-formatted answer
+                },
+              ],
+              experimental_transform: smoothStream({ chunking: 'word' }),
+              experimental_generateMessageId: generateUUID,
+              onFinish: async ({ response }) => {
+                if (session.user?.id) {
+                  try {
+                    const assistantId = getTrailingMessageId({
+                      messages: response.messages.filter(
+                        (message) => message.role === 'assistant',
+                      ),
+                    });
+
+                    if (!assistantId) {
+                      throw new Error('No assistant message found!');
+                    }
+
+                    await saveMessages({
+                      messages: [
+                        {
+                          id: assistantId,
+                          chatId: id,
+                          role: 'assistant',
+                          parts: [{ type: 'text', text: answer }],
+                          attachments: [],
+                          createdAt: new Date(),
+                        },
+                      ],
+                    });
+                  } catch (_) {
+                    console.error('Failed to save chat');
+                  }
+                }
+              },
+            });
+
+            result.consumeStream();
+            result.mergeIntoDataStream(dataStream, {
+              sendReasoning: true,
+            });
+          },
+          onError: () => {
+            return 'Oops, an error occurred!';
+          },
+        });
+      } catch (error) {
+        console.error('Error calling RAG endpoint:', error);
+        return createDataStreamResponse({
+          execute: (dataStream) => {
+            const errorMessage = 'Sorry, I encountered an error. Please try again.';
+            const result = streamText({
+              model: myProvider.languageModel('chat-model'),
+              messages: [
+                {
+                  role: 'user',
+                  content: message.parts?.[0]?.text || message.content || '',
+                },
+                {
+                  role: 'assistant',
+                  content: errorMessage,
+                },
+              ],
+              experimental_transform: smoothStream({ chunking: 'word' }),
+              experimental_generateMessageId: generateUUID,
+            });
+
+            result.consumeStream();
+            result.mergeIntoDataStream(dataStream, {
+              sendReasoning: true,
+            });
+          },
+          onError: () => {
+            return 'Oops, an error occurred!';
+          },
+        });
+      }
+    }
+
     return createDataStreamResponse({
       execute: (dataStream) => {
         const result = streamText({

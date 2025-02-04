@@ -97,6 +97,7 @@ const PurePreviewMessage = ({
               if (type === 'text') {
                 if (mode === 'view') {
                   if (message.role === 'assistant') {
+                    console.log('🤖 Assistant Message Displayed:', part.text);
                     const segments = [];
                     const regex = /"([^"]+)"|([^\"]+)/g;
                     let match: RegExpExecArray | null = regex.exec(part.text);
@@ -162,6 +163,7 @@ const PurePreviewMessage = ({
                             message.role === 'user',
                         })}
                       >
+                        {message.role === 'user' && (() => { console.log('👤 User Message Displayed:', part.text); return null; })()}
                         <Markdown>{part.text}</Markdown>
                       </div>
                     </div>
