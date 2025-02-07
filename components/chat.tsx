@@ -1,12 +1,11 @@
 'use client';
 
 import type { Attachment, UIMessage } from 'ai';
-import { useChat } from '@ai-sdk/react';
 import { useEffect, useState } from 'react';
 import useSWR, { useSWRConfig } from 'swr';
 import { ChatHeader } from '@/components/chat-header';
 import type { Vote } from '@/lib/db/schema';
-import { fetcher, generateUUID } from '@/lib/utils';
+import { fetcher } from '@/lib/utils';
 import { Artifact } from './artifact';
 import { MultimodalInput } from './multimodal-input';
 import { Messages } from './messages';
@@ -17,6 +16,7 @@ import { getChatHistoryPaginationKey } from './sidebar-history';
 import { toast } from './toast';
 import type { Session } from 'next-auth';
 import { useSearchParams } from 'next/navigation';
+import { useSimpleStreamingChat } from '@/hooks/use-simple-streaming-chat';
 
 export function Chat({
   id,
@@ -45,18 +45,11 @@ export function Chat({
     status,
     stop,
     reload,
-  } = useChat({
+  } = useSimpleStreamingChat({
     id,
     initialMessages,
-    experimental_throttle: 100,
-    sendExtraMessageFields: true,
-    generateId: generateUUID,
-    experimental_prepareRequestBody: (body) => ({
-      id,
-      message: body.messages.at(-1),
-      selectedChatModel,
-    }),
     onFinish: () => {
+      console.log('🎯 Chat finished, messages:', messages);
       mutate(unstable_serialize(getChatHistoryPaginationKey));
     },
     onError: (error) => {
@@ -66,6 +59,26 @@ export function Chat({
       });
     },
   });
+
+  // Log when messages change
+  useEffect(() => {
+    console.log('📨 Messages updated:', messages);
+  }, [messages]);
+
+  // Clear cache when component mounts
+  useEffect(() => {
+    // Clear any cached data
+    if (typeof window !== 'undefined') {
+      // Clear localStorage cache
+      const keys = Object.keys(localStorage);
+      keys.forEach(key => {
+        if (key.includes('ai-sdk') || key.includes('chat')) {
+          localStorage.removeItem(key);
+        }
+      });
+      console.log('🧹 Cleared chat cache');
+    }
+  }, []);
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');

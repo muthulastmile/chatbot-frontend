@@ -41,7 +41,7 @@ function PureMultimodalInput({
   chatId: string;
   input: UseChatHelpers['input'];
   setInput: UseChatHelpers['setInput'];
-  status: UseChatHelpers['status'];
+  status: UseChatHelpers['status'] | 'thinking';
   stop: () => void;
   attachments: Array<Attachment>;
   setAttachments: Dispatch<SetStateAction<Array<Attachment>>>;
@@ -104,6 +104,15 @@ function PureMultimodalInput({
   const [uploadQueue, setUploadQueue] = useState<Array<string>>([]);
 
   const submitForm = useCallback(() => {
+    console.log('📤 submitForm called');
+    console.log('📊 Current status:', status);
+    console.log('📝 Current input:', input);
+    
+    if (status !== 'ready') {
+      console.log('❌ submitForm: Chat not ready');
+      return;
+    }
+    
     window.history.replaceState({}, '', `/chat/${chatId}`);
 
     handleSubmit(undefined, {
@@ -124,6 +133,8 @@ function PureMultimodalInput({
     setLocalStorageInput,
     width,
     chatId,
+    status,
+    input,
   ]);
 
   const uploadFile = async (file: File) => {
@@ -184,7 +195,10 @@ function PureMultimodalInput({
       {messages.length === 0 &&
         attachments.length === 0 &&
         uploadQueue.length === 0 && (
-          <SuggestedActions append={append} chatId={chatId} />
+          <SuggestedActions 
+            append={append} 
+            status={status}
+          />
         )}
 
       <input
@@ -283,7 +297,7 @@ function PureAttachmentsButton({
   status,
 }: {
   fileInputRef: React.MutableRefObject<HTMLInputElement | null>;
-  status: UseChatHelpers['status'];
+  status: UseChatHelpers['status'] | 'thinking';
 }) {
   return (
     <Button

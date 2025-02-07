@@ -3,14 +3,14 @@
 import { motion } from 'framer-motion';
 import { Button } from './ui/button';
 import { memo } from 'react';
-import { UseChatHelpers } from '@ai-sdk/react';
+import type { UseChatHelpers } from '@ai-sdk/react';
 
 interface SuggestedActionsProps {
-  chatId: string;
   append: UseChatHelpers['append'];
+  status: UseChatHelpers['status'] | 'thinking';
 }
 
-function PureSuggestedActions({ chatId, append }: SuggestedActionsProps) {
+function PureSuggestedActions({ append, status }: SuggestedActionsProps) {
   const suggestedActions = [
     {
       title: 'What are the best practices',
@@ -34,6 +34,33 @@ function PureSuggestedActions({ chatId, append }: SuggestedActionsProps) {
     },
   ];
 
+  const handleSuggestedAction = (action: string) => {
+    console.log('🎯 Suggested action clicked:', action);
+    console.log('📊 Current status:', status);
+    console.log('🔧 Append function:', append);
+    
+    // Don't trigger if chat is not ready
+    if (status !== 'ready') {
+      console.log('❌ Chat not ready, status:', status);
+      return;
+    }
+    
+    // Use append to add the message directly, which should trigger the chat response
+    console.log('📝 Appending message:', action);
+    try {
+      append({
+        role: 'user',
+        content: action,
+      }).then((messageId) => {
+        console.log('✅ Message appended successfully with ID:', messageId);
+      }).catch((error) => {
+        console.error('❌ Error appending message:', error);
+      });
+    } catch (error) {
+      console.error('❌ Error calling append:', error);
+    }
+  };
+
   return (
     <div
       data-testid="suggested-actions"
@@ -50,14 +77,13 @@ function PureSuggestedActions({ chatId, append }: SuggestedActionsProps) {
         >
           <Button
             variant="ghost"
-            onClick={async () => {
-              window.history.replaceState({}, '', `/chat/${chatId}`);
-
-              append({
-                role: 'user',
-                content: suggestedAction.action,
-              });
+            onClick={(e) => {
+              e.preventDefault();
+              e.stopPropagation();
+              console.log('🔘 Button clicked for action:', suggestedAction.action);
+              handleSuggestedAction(suggestedAction.action);
             }}
+            disabled={status !== 'ready'}
             className="text-left border rounded-xl px-4 py-3.5 text-sm flex-1 gap-1 sm:flex-col w-full h-auto justify-start items-start"
           >
             <span className="font-medium">{suggestedAction.title}</span>
@@ -71,4 +97,7 @@ function PureSuggestedActions({ chatId, append }: SuggestedActionsProps) {
   );
 }
 
-export const SuggestedActions = memo(PureSuggestedActions, () => true);
+export const SuggestedActions = memo(PureSuggestedActions, (prevProps, nextProps) => {
+  // Only re-render if status or append function changes
+  return prevProps.status === nextProps.status && prevProps.append === nextProps.append;
+});

@@ -9,7 +9,7 @@ import type { UseChatHelpers } from '@ai-sdk/react';
 
 interface MessagesProps {
   chatId: string;
-  status: UseChatHelpers['status'];
+  status: UseChatHelpers['status'] | 'thinking';
   votes: Array<Vote> | undefined;
   messages: Array<UIMessage>;
   setMessages: UseChatHelpers['setMessages'];
@@ -54,7 +54,7 @@ function PureMessages({
         />
       ))}
 
-      {status === 'submitted' &&
+      {(status === 'submitted' || status === 'thinking') &&
         messages.length > 0 &&
         messages[messages.length - 1].role === 'user' && <ThinkingMessage />}
 
