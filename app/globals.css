@@ -162,3 +162,42 @@
 .suggestion-highlight {
     @apply bg-blue-200 hover:bg-blue-300 dark:hover:bg-blue-400/50 dark:text-blue-50 dark:bg-blue-500/40;
 }
+
+/* Math formula styling */
+.katex {
+    font-size: 1.1em;
+    line-height: 1.2;
+}
+
+.katex-display {
+    margin: 1em 0;
+    text-align: center;
+}
+
+.katex-display > .katex {
+    display: inline-block;
+    text-align: left;
+}
+
+/* Ensure math formulas are properly spaced */
+.katex-display + .katex-display {
+    margin-top: 0.5em;
+}
+
+/* Typewriter cursor animation */
+.typewriter-content {
+    position: relative;
+}
+
+.typewriter-content .animate-pulse {
+    animation: typewriter-cursor 1s infinite;
+}
+
+@keyframes typewriter-cursor {
+    0%, 50% {
+        opacity: 1;
+    }
+    51%, 100% {
+        opacity: 0;
+    }
+}

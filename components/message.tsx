@@ -19,6 +19,7 @@ import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { MessageEditor } from './message-editor';
 import { DocumentPreview } from './document-preview';
 import { MessageReasoning } from './message-reasoning';
+import { Typewriter } from './typewriter';
 
 const PurePreviewMessage = ({
   chatId,
@@ -98,17 +99,6 @@ const PurePreviewMessage = ({
                 if (mode === 'view') {
                   if (message.role === 'assistant') {
                     console.log('🤖 Assistant Message Displayed:', part.text);
-                    const segments = [];
-                    const regex = /"([^"]+)"|([^\"]+)/g;
-                    let match: RegExpExecArray | null = regex.exec(part.text);
-                    while (match !== null) {
-                      if (match[1]) {
-                        segments.push({ type: 'markdown', text: match[1] });
-                      } else if (match[2]) {
-                        segments.push({ type: 'text', text: match[2] });
-                      }
-                      match = regex.exec(part.text);
-                    }
                     return (
                       <div
                         key={key}
@@ -118,21 +108,11 @@ const PurePreviewMessage = ({
                           data-testid="message-content"
                           className={cn('flex flex-col gap-4')}
                         >
-                          {segments.map((seg, i) =>
-                            seg.type === 'markdown' ? (
-                              <Markdown
-                                key={`markdown-${i}-${seg.text.slice(0, 8)}`}
-                              >
-                                {seg.text}
-                              </Markdown>
-                            ) : (
-                              <Markdown
-                                key={`text-${i}-${seg.text.slice(0, 8)}`}
-                              >
-                                {seg.text}
-                              </Markdown>
-                            ),
-                          )}
+                          <Typewriter 
+                            text={part.text} 
+                            speed={20}
+                            isTyping={isLoading}
+                          />
                         </div>
                       </div>
                     );

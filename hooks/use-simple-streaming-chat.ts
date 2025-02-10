@@ -53,6 +53,7 @@ export function useSimpleStreamingChat({
   const [input, setInput] = useState<string>('');
   const [status, setStatus] = useState<'ready' | 'submitted' | 'error' | 'streaming' | 'thinking'>('ready');
   const abortControllerRef = useRef<AbortController | null>(null);
+  const debounceTimeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   // Wrapper for setMessages that handles type conversion
   const setMessagesWrapper = useCallback((newMessages: Array<Message> | ((prev: Array<Message>) => Array<Message>)) => {
@@ -83,15 +84,18 @@ export function useSimpleStreamingChat({
     return fixedMessages;
   }, []);
 
-  // Validate messages whenever they change
+  // Validate messages only when necessary (reduced frequency)
   useEffect(() => {
-    const validatedMessages = validateAndFixMessageIds(messages);
-    if (validatedMessages.length !== messages.length || 
-        validatedMessages.some((msg, i) => msg.id !== messages[i].id)) {
-      console.log('🔧 Fixed duplicate IDs in messages');
-      setMessages(validatedMessages);
+    // Only validate if we have more than 1 message to avoid unnecessary checks
+    if (messages.length > 1) {
+      const validatedMessages = validateAndFixMessageIds(messages);
+      if (validatedMessages.length !== messages.length || 
+          validatedMessages.some((msg, i) => msg.id !== messages[i].id)) {
+        console.log('🔧 Fixed duplicate IDs in messages');
+        setMessages(validatedMessages);
+      }
     }
-  }, [messages, validateAndFixMessageIds]);
+  }, [messages.length, validateAndFixMessageIds]); // Only depend on length, not full messages array
 
   const append = useCallback(async (message: any, chatRequestOptions?: any) => {
     const role = message.role || 'user';
@@ -152,11 +156,19 @@ export function useSimpleStreamingChat({
           for (const line of lines) {
             if (line.startsWith('data: ')) {
               const data = line.slice(6);
-              if (data === '[DONE]') {
-                setStatus('ready');
-                onFinish?.();
-                return newMessage.id;
+                          if (data === '[DONE]') {
+              // Ensure we have the complete message before finishing
+              if (assistantMessage && streamedText) {
+                setMessages(prev => prev.map(msg => 
+                  msg.id === assistantMessage!.id 
+                    ? { ...msg, content: streamedText, parts: [{ type: 'text', text: streamedText }] }
+                    : msg
+                ));
               }
+              setStatus('ready');
+              onFinish?.();
+              return newMessage.id;
+            }
 
               try {
                 const parsed = JSON.parse(data);
@@ -164,7 +176,7 @@ export function useSimpleStreamingChat({
                 if (parsed.type === 'text-delta') {
                   streamedText += parsed.textDelta;
                   
-                  // Update or create assistant message
+                  // Update or create assistant message with performance optimization
                   if (!assistantMessage) {
                     assistantMessage = {
                       id: generateUUID(),
@@ -178,30 +190,56 @@ export function useSimpleStreamingChat({
                       return [...prev, assistantMessage];
                     });
                   } else if (assistantMessage) {
+                    // Update immediately without checking for changes (performance optimization)
                     const messageId = assistantMessage.id;
                     setMessages(prev => prev.map(msg => 
                       msg.id === messageId 
                         ? { ...msg, content: streamedText, parts: [{ type: 'text', text: streamedText }] }
                         : msg
                     ));
+                    assistantMessage.content = streamedText;
                   }
                 } else if (parsed.type === 'message' && parsed.message) {
                   // Final message received - update the existing assistant message
                   if (assistantMessage) {
                     const finalMessageId = parsed.message.id || assistantMessage.id;
                     const assistantMessageId = assistantMessage.id;
-                    setMessages(prev => prev.map(msg => 
-                      msg.id === assistantMessageId
-                        ? {
-                            ...msg,
-                            id: finalMessageId,
-                            content: parsed.message.content,
-                            parts: parsed.message.parts,
-                            createdAt: new Date(parsed.message.createdAt),
-                          }
-                        : msg
-                    ));
-                    assistantMessage.id = finalMessageId;
+                    
+                    // Only update if the IDs are different to avoid conflicts
+                    if (finalMessageId !== assistantMessageId) {
+                      setMessages(prev => {
+                        // Check if we already have a message with the final ID
+                        const existingMessage = prev.find(msg => msg.id === finalMessageId);
+                        if (existingMessage && existingMessage.id !== assistantMessageId) {
+                          // Generate a new unique ID to avoid conflicts
+                          const newMessageId = generateUUID();
+                          console.log('🔄 Resolving ID conflict by generating new ID:', newMessageId);
+                          return prev.map(msg => 
+                            msg.id === assistantMessageId 
+                              ? {
+                                  ...msg,
+                                  id: newMessageId,
+                                  content: parsed.message.content,
+                                  parts: parsed.message.parts,
+                                  createdAt: new Date(parsed.message.createdAt),
+                                }
+                              : msg
+                          );
+                        }
+                        return prev.map(msg => 
+                          msg.id === assistantMessageId 
+                            ? {
+                                ...msg,
+                                id: finalMessageId,
+                                content: parsed.message.content,
+                                parts: parsed.message.parts,
+                                createdAt: new Date(parsed.message.createdAt),
+                              }
+                            : msg
+                        );
+                      });
+                      assistantMessage.id = finalMessageId;
+                    }
                   }
                 }
               } catch (e) {
@@ -303,6 +341,14 @@ export function useSimpleStreamingChat({
             const data = line.slice(6);
             
             if (data === '[DONE]') {
+              // Ensure we have the complete message before finishing
+              if (assistantMessage && streamedText) {
+                setMessages(prev => prev.map(msg => 
+                  msg.id === assistantMessage!.id 
+                    ? { ...msg, content: streamedText, parts: [{ type: 'text', text: streamedText }] }
+                    : msg
+                ));
+              }
               break;
             }
 
@@ -318,9 +364,9 @@ export function useSimpleStreamingChat({
                 setStatus('streaming');
                 
                 streamedText += parsed.textDelta;
-                console.log('📝 Streaming text delta:', parsed.textDelta, 'Total:', streamedText);
+                console.log('📝 Streaming chunk:', parsed.textDelta, 'Total length:', streamedText.length);
                 
-                // Update or create assistant message
+                // Update or create assistant message with performance optimization
                 if (!assistantMessage) {
                   assistantMessage = {
                     id: generateUUID(),
@@ -329,46 +375,42 @@ export function useSimpleStreamingChat({
                     parts: [{ type: 'text', text: streamedText }],
                     createdAt: new Date(),
                   };
-                  console.log('🆔 Creating new assistant message with ID:', assistantMessage.id);
                   setMessages(prev => {
                     if (!assistantMessage) return prev;
-                    // Check for duplicate IDs
-                    const existingIds = prev.map(msg => msg.id);
-                    if (existingIds.includes(assistantMessage.id)) {
-                      console.error('❌ Duplicate ID detected:', assistantMessage.id);
-                      assistantMessage.id = generateUUID();
-                      console.log('🔄 Generated new ID:', assistantMessage.id);
-                    }
                     return [...prev, assistantMessage];
                   });
                 } else {
-                  console.log('📝 Updating existing assistant message:', assistantMessage.id);
+                  // Update immediately without checking for changes (performance optimization)
                   const assistantMessageId = assistantMessage.id;
                   setMessages(prev => prev.map(msg => 
                     msg.id === assistantMessageId 
                       ? { ...msg, content: streamedText, parts: [{ type: 'text', text: streamedText }] }
                       : msg
                   ));
+                  assistantMessage.content = streamedText;
                 }
               } else if (parsed.type === 'message') {
-                // Final message received - update the existing assistant message
+                // Final message received - ensure we have the complete content
                 if (assistantMessage) {
-                  // Use the backend's message ID if provided, otherwise keep the current one
+                  const finalContent = parsed.message.content || streamedText;
                   const finalMessageId = parsed.message.id || assistantMessage.id;
                   const assistantMessageId = assistantMessage.id;
+                  
+                  // Always update with the final content to ensure completeness
                   setMessages(prev => {
                     // Check if we already have a message with the final ID
                     const existingMessage = prev.find(msg => msg.id === finalMessageId);
                     if (existingMessage && existingMessage.id !== assistantMessageId) {
-                      console.error('❌ Conflict: Message with final ID already exists:', finalMessageId);
-                      // Remove the existing message to avoid duplicates
-                      return prev.filter(msg => msg.id !== existingMessage.id).map(msg => 
+                      // Generate a new unique ID to avoid conflicts
+                      const newMessageId = generateUUID();
+                      console.log('🔄 Resolving ID conflict by generating new ID:', newMessageId);
+                      return prev.map(msg => 
                         msg.id === assistantMessageId 
                           ? {
                               ...msg,
-                              id: finalMessageId,
-                              content: parsed.message.content,
-                              parts: parsed.message.parts,
+                              id: newMessageId,
+                              content: finalContent,
+                              parts: [{ type: 'text', text: finalContent }],
                               createdAt: new Date(parsed.message.createdAt),
                             }
                           : msg
@@ -379,14 +421,16 @@ export function useSimpleStreamingChat({
                         ? {
                             ...msg,
                             id: finalMessageId,
-                            content: parsed.message.content,
-                            parts: parsed.message.parts,
+                            content: finalContent,
+                            parts: [{ type: 'text', text: finalContent }],
                             createdAt: new Date(parsed.message.createdAt),
                           }
                         : msg
                     );
                   });
                   assistantMessage.id = finalMessageId;
+                  assistantMessage.content = finalContent;
+                  streamedText = finalContent; // Update streamed text to match final content
                 }
               }
             } catch (e) {

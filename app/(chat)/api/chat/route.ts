@@ -81,18 +81,21 @@ export async function POST(request: Request) {
       message,
     });
 
-    await saveMessages({
-      messages: [
-        {
-          chatId: id,
-          id: message.id,
-          role: 'user',
-          parts: message.parts,
-          attachments: message.experimental_attachments ?? [],
-          createdAt: new Date(),
-        },
-      ],
-    });
+    // Defer user message save to after streaming for better performance
+    const saveUserMessage = async () => {
+      await saveMessages({
+        messages: [
+          {
+            chatId: id,
+            id: message.id,
+            role: 'user',
+            parts: message.parts,
+            attachments: message.experimental_attachments ?? [],
+            createdAt: new Date(),
+          },
+        ],
+      });
+    };
 
     // Handle simple chat model with RAG endpoint (only model available)
     try {
@@ -101,25 +104,38 @@ export async function POST(request: Request) {
       // Extract the user's message content
       const userMessageContent = message.parts?.[0]?.text || message.content || '';
       
-      // Call the RAG endpoint
-      const response = await fetch(ENDPOINT_URL, {
-        method: 'POST',
-        headers: {
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({ question: userMessageContent }),
-      });
+            // Call the RAG endpoint with timeout for better performance
+      const controller = new AbortController();
+      const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
+      
+      let data: any;
+      try {
+        const response = await fetch(ENDPOINT_URL, {
+          method: 'POST',
+          headers: {
+            'Content-Type': 'application/json',
+          },
+          body: JSON.stringify({ question: userMessageContent }),
+          signal: controller.signal,
+        });
+        
+        clearTimeout(timeoutId);
 
-      if (!response.ok) {
-        throw new Error(`HTTP error! status: ${response.status}`);
+        if (!response.ok) {
+          throw new Error(`HTTP error! status: ${response.status}`);
+        }
+
+        data = await response.json();
+        console.log('🔍 RAG API Response:', data);
+      } catch (fetchError) {
+        clearTimeout(timeoutId);
+        throw fetchError;
       }
-
-      const data = await response.json();
-      console.log('🔍 RAG API Response:', data);
       
       // Extract the answer from the response
       const rawAnswer = typeof data === 'string' ? data : data.answer || data.response || JSON.stringify(data);
-      const answer = `**Answer:**\n\n${rawAnswer}`;
+      // Don't add extra formatting that might interfere with markdown
+      const answer = rawAnswer;
       console.log('📝 Processed Answer:', answer);
       
       // Create assistant message
@@ -127,45 +143,45 @@ export async function POST(request: Request) {
         id: generateUUID(),
         chatId: id,
         role: 'assistant' as const,
-        parts: [{ type: 'text', text: answer }],
+        parts: [{ type: 'text', text: rawAnswer }],
         attachments: [],
         createdAt: new Date(),
       };
 
       console.log('💾 Saving assistant message to DB:', assistantMessage);
 
-      // Save the assistant message
-      await saveMessages({
-        messages: [assistantMessage],
-      });
+      // Save both user and assistant messages together for better performance
+      await Promise.all([
+        saveUserMessage(),
+        saveMessages({
+          messages: [assistantMessage],
+        })
+      ]);
 
-      // Stream the answer character by character with delays
-      console.log('📤 Starting character-by-character streaming of answer:', rawAnswer);
+      // Stream the answer in chunks for faster response
+      console.log('📤 Starting optimized streaming of answer:', rawAnswer);
       
       const encoder = new TextEncoder();
       const stream = new ReadableStream({
         async start(controller) {
-          // Send thinking state first
+          // Send thinking state immediately
           const thinkingChunk = encoder.encode(`data: ${JSON.stringify({
             type: 'thinking',
             message: 'thinking...'
           })}\n\n`);
           controller.enqueue(thinkingChunk);
           
-          // Wait a bit to show thinking state
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // Stream the answer character by character
-          for (let i = 0; i < rawAnswer.length; i++) {
-            const char = rawAnswer[i];
+          // Stream the answer immediately without delays
+          const chunkSize = Math.max(100, Math.floor(rawAnswer.length / 10)); // Much larger chunks for faster streaming
+          for (let i = 0; i < rawAnswer.length; i += chunkSize) {
+            const chunk = rawAnswer.slice(i, i + chunkSize);
             const textChunk = encoder.encode(`data: ${JSON.stringify({
               type: 'text-delta',
-              textDelta: char
+              textDelta: chunk
             })}\n\n`);
             controller.enqueue(textChunk);
             
-            // Add a small delay between characters for realistic streaming
-            await new Promise(resolve => setTimeout(resolve, 20));
+            // No artificial delays - stream as fast as possible
           }
           
           // Send the final message

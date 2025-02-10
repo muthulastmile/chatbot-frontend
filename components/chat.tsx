@@ -60,12 +60,7 @@ export function Chat({
     },
   });
 
-  // Log when messages change
-  useEffect(() => {
-    console.log('📨 Messages updated:', messages);
-  }, [messages]);
-
-  // Clear cache when component mounts
+  // Clear cache when component mounts (only once)
   useEffect(() => {
     // Clear any cached data
     if (typeof window !== 'undefined') {
@@ -78,7 +73,7 @@ export function Chat({
       });
       console.log('🧹 Cleared chat cache');
     }
-  }, []);
+  }, []); // Empty dependency array - only run once
 
   const searchParams = useSearchParams();
   const query = searchParams.get('query');
@@ -100,6 +95,11 @@ export function Chat({
   const { data: votes } = useSWR<Array<Vote>>(
     messages.length >= 2 ? `/api/vote?chatId=${id}` : null,
     fetcher,
+    {
+      revalidateOnFocus: false,
+      revalidateOnReconnect: false,
+      dedupingInterval: 5000, // Cache for 5 seconds
+    }
   );
 
   const [attachments, setAttachments] = useState<Array<Attachment>>([]);
