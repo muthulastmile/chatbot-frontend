@@ -1,7 +1,7 @@
-'use client';
+"use client";
 
-import { useEffect, useState } from 'react';
-import { Markdown } from './markdown';
+import { useEffect, useState, useRef } from "react";
+import { Markdown } from "./markdown";
 
 interface TypewriterProps {
   text: string;
@@ -10,16 +10,28 @@ interface TypewriterProps {
   onComplete?: () => void;
 }
 
-export const Typewriter = ({ 
-  text, 
-  speed = 30, 
+export const Typewriter = ({
+  text,
+  speed = 30,
   isTyping = true,
-  onComplete 
+  onComplete,
 }: TypewriterProps) => {
-  const [displayedText, setDisplayedText] = useState('');
+  const [displayedText, setDisplayedText] = useState("");
   const [currentIndex, setCurrentIndex] = useState(0);
+  const timeoutRef = useRef<NodeJS.Timeout | null>(null);
 
   useEffect(() => {
+    if (text.length < displayedText.length) {
+      setDisplayedText("");
+      setCurrentIndex(0);
+    }
+  }, [text, displayedText.length]);
+
+  useEffect(() => {
+    if (timeoutRef.current) {
+      clearTimeout(timeoutRef.current);
+    }
+
     if (!isTyping) {
       setDisplayedText(text);
       setCurrentIndex(text.length);
@@ -27,42 +39,35 @@ export const Typewriter = ({
       return;
     }
 
-    // For streaming, show text immediately but animate new additions
     if (text.length > displayedText.length) {
-      // New text has been added, animate the new part
       const newText = text.slice(displayedText.length);
       let newIndex = 0;
-      
+
       const animateNewText = () => {
         if (newIndex < newText.length) {
-          setDisplayedText(text.slice(0, displayedText.length + newIndex + 1));
+          setDisplayedText((prev) => text.slice(0, prev.length + newIndex + 1));
           newIndex++;
-          setTimeout(animateNewText, speed);
+          timeoutRef.current = setTimeout(animateNewText, speed);
         }
       };
-      
+
       animateNewText();
     } else if (currentIndex < text.length) {
-      // Initial animation
-      const timer = setTimeout(() => {
+      timeoutRef.current = setTimeout(() => {
         setDisplayedText(text.slice(0, currentIndex + 1));
         setCurrentIndex(currentIndex + 1);
       }, speed);
-
-      return () => clearTimeout(timer);
     } else {
       onComplete?.();
     }
-  }, [currentIndex, text, speed, isTyping, onComplete, displayedText]);
 
-  // Reset when text changes completely
-  useEffect(() => {
-    if (text.length < displayedText.length) {
-      setDisplayedText('');
-      setCurrentIndex(0);
-    }
-  }, [text, displayedText]);
-
+    return () => {
+      if (timeoutRef.current) {
+        clearTimeout(timeoutRef.current);
+      }
+    };
+  }, [currentIndex, text, speed, isTyping, onComplete]);
+  
   return (
     <div className="typewriter-content">
       <Markdown>{displayedText}</Markdown>
@@ -71,4 +76,4 @@ export const Typewriter = ({
       )}
     </div>
   );
-}; 
+};
