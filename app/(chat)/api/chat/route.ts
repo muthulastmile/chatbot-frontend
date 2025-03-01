@@ -120,16 +120,15 @@ export async function POST(request: Request) {
 
     // Handle simple chat model with RAG endpoint (only model available)
     try {
-      const ENDPOINT_URL = "http://localhost:8888/query";
       // Extract the user's message content
       const userMessageContent = message.parts?.[0]?.text || message.content || "";
 
       // Call the RAG endpoint with timeout for better performance
       const controller = new AbortController();
       const timeoutId = setTimeout(() => controller.abort(), 30000); // 30 second timeout
-
+      console.log("🔍 Calling RAG endpoint:", process.env.RAG_ENDPOINT_URL);
       try {
-        const response = await fetch(ENDPOINT_URL, {
+        const response = await fetch(process.env.RAG_ENDPOINT_URL!, {
           method: "POST",
           headers: {
             "Content-Type": "application/json",
